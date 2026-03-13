@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+#
+# lgbt - Literal General Brainfuck Transpiler (m4 version)
+#
+# Usage:
+#   lgbt [--label] [<mapfile.m4>] [<headerfile>] <file.bf> [<tailfile>]
+#
+# --label is accepted for compatibility but is a no-op in the m4 version:
+# label numbers are always generated and map files choose whether to use them.
+#
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CORE="${SCRIPT_DIR}/lgbt_core.m4"
+
+# bf_to_m4 <bffile>
+#   Converts each BF character to an m4 macro call, one per line.
+#   Appends `dnl` so m4 discards the line-ending newline and avoids
+#   double-blank-lines (the macro body already ends with \n).
+#   [ and ] get a matched label number as their argument.
+bf_to_m4() {
+    awk '
+    BEGIN { label_counter = 0; depth = 0 }
+    {
+        n = length($0)
+        for (i = 1; i <= n; i++) {
+            c = substr($0, i, 1)
+            if      (c == ">") print "BF_GT()dnl"
+            else if (c == "<") print "BF_LT()dnl"
+            else if (c == "+") print "BF_PLUS()dnl"
+            else if (c == "-") print "BF_MINUS()dnl"
+            else if (c == ".") print "BF_DOT()dnl"
+            else if (c == ",") print "BF_COMMA()dnl"
+            else if (c == "[") {
+                label_counter++
+                label_stack[depth] = label_counter
+                depth++
+                print "BF_OPEN(" label_counter ")dnl"
+            }
+            else if (c == "]") {
+                if (depth > 0) depth--
+                print "BF_CLOSE(" label_stack[depth] ")dnl"
+            }
+        }
+    }
+    ' "$1"
+}
+
+# Argument parsing
+if [ "$1" = "--label" ]; then
+    shift
+fi
+
+case $# in
+    1) MAPFILE="" ; HEADERFILE="" ; BFFILE="$1" ; TAILFILE="" ;;
+    2) MAPFILE="$1" ; HEADERFILE="" ; BFFILE="$2" ; TAILFILE="" ;;
+    3) MAPFILE="$1" ; HEADERFILE="$2" ; BFFILE="$3" ; TAILFILE="" ;;
+    4) MAPFILE="$1" ; HEADERFILE="$2" ; BFFILE="$3" ; TAILFILE="$4" ;;
+    *)
+        {
+            echo "Usage: $0 [--label] <file.bf>"
+            echo "   or: $0 [--label] <mapfile.m4> <file.bf>"
+            echo "   or: $0 [--label] <mapfile.m4> <headerfile> <file.bf>"
+            echo "   or: $0 [--label] <mapfile.m4> <headerfile> <file.bf> <tailfile>"
+        } >&2
+        exit 1
+        ;;
+esac
+
+if [ ! -f "$BFFILE" ]; then
+    echo "Error: BF source file '$BFFILE' not found" >&2
+    exit 1
+fi
+
+TMPBF=$(mktemp /tmp/lgbt_XXXXXX.m4)
+trap 'rm -f "$TMPBF"' EXIT
+
+bf_to_m4 "$BFFILE" > "$TMPBF"
+
+[ -n "$HEADERFILE" ] && [ -f "$HEADERFILE" ] && cat "$HEADERFILE"
+
+if [ -n "$MAPFILE" ]; then
+    m4 "$CORE" "$MAPFILE" "$TMPBF"
+else
+    m4 "$CORE" "$TMPBF"
+fi
+
+[ -n "$TAILFILE" ] && [ -f "$TAILFILE" ] && cat "$TAILFILE"
