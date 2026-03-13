@@ -1,0 +1,25 @@
+;
+; FreeBSD system call numbers
+;
+SYS_exit   1
+SYS_read   3
+SYS_write  4
+SYS_open   5
+SYS_close  6
+SYS_mmap   477
+SYS_munmap 73
+SYS_lseek  478
+MAP_FLAGS  0x1002     ; MAP_PRIVATE|MAP_ANON (FreeBSD)
+
+;
+; Linux system call numbers
+;
+SYS_exit   60
+SYS_read   0
+SYS_write  1
+SYS_open   2
+SYS_close  3
+SYS_mmap   9
+SYS_munmap 11
+SYS_lseek  8
+MAP_FLAGS  0x0022     ; MAP_PRIVATE|MAP_ANONYMOUS (Linux)
