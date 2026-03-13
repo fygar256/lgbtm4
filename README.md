@@ -53,8 +53,7 @@ header.amd64.s/tailor.amd64.s  アセンブリ ヘッダ・テイラー
 4       <mapfile.m4> <headerfile> <file.bf> <tailfile>
 ```
 
-`--label` フラグ（互換性維持のため受け付けますが、m4 版では無効です。  
-ラベル番号は常に生成され、マップファイル側が利用するかを決めます）。
+ラベルは常に生成され、マップファイル側が利用するかを決めます。
 
 ---
 
@@ -148,10 +147,10 @@ divert(0)dnl
 
 ```
 項目                Python 版                     m4 版
-マップファイル形式  JSON                          m4 マクロファイル (`.m4`)
-ラベル番号生成      Python の LoopLabelGenerator  awk のカウンタ
-インデント          `[` / `]` のロジック          マップファイルが `_INC_INDENT`/`_DEC_INDENT` を呼ぶかで決定
-`$`文字             JSON にそのまま記述           `S()`マクロ（m4の`$N`参照と衝突するため）
+マップファイル形式    JSON                          m4 マクロファイル (`.m4`)
+ラベル番号生成       Python の LoopLabelGenerator  awk のカウンタ
+インデント          `[` / `]` のロジック            マップファイルが `_INC_INDENT`/`_DEC_INDENT` を呼ぶかで決定
+`$`文字            JSON にそのまま記述              `S()`マクロ（m4の`$N`参照と衝突するため）
 ```
 
 ### `S()` について
